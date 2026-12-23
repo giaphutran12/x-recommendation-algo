@@ -1,6 +1,6 @@
 # Regenerating the Supabase Database
 
-This guide walks you through recreating the entire Supabase database from the codebase. The app requires a live Supabase project — there's no local fallback.
+This guide walks you through recreating the entire Supabase database from the codebase. The live app does not need it: it runs from the exported data in `src/lib/data`.
 
 ## What's Already in the Codebase
 

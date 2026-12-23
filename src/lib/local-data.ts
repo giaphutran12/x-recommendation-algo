@@ -2,6 +2,13 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import type { Tweet, User, Follow, Engagement } from './types/database';
 
+/** The posts were written over nine days in March 2026. Sliding them so the newest is minutes old keeps recency meaningful. */
+function movedToNow(tweets: Tweet[], nowMs: number): Tweet[] {
+  const newest = tweets.reduce((latest, t) => Math.max(latest, Date.parse(t.created_at)), 0);
+  const shift = nowMs - 5 * 60 * 1000 - newest;
+  return tweets.map((t) => ({ ...t, created_at: new Date(Date.parse(t.created_at) + shift).toISOString() }));
+}
+
 class LocalDataStore {
   private _users: Map<string, User> | null = null;
   private _tweets: Tweet[] | null = null;
@@ -42,8 +49,9 @@ class LocalDataStore {
     );
     this._users = new Map(usersRaw.map((u) => [u.id, u]));
 
-    this._tweets = JSON.parse(
-      readFileSync(path.join(dataDir, 'tweets.json'), 'utf-8')
+    this._tweets = movedToNow(
+      JSON.parse(readFileSync(path.join(dataDir, 'tweets.json'), 'utf-8')),
+      Date.now()
     );
     this._tweetMap = new Map(this._tweets!.map((t) => [t.id, t]));
 
@@ -115,6 +123,14 @@ class LocalDataStore {
 
   getUser(id: string): User | undefined {
     return this.users.get(id);
+  }
+
+  getUserByUsername(username: string): User | undefined {
+    return [...this.users.values()].find((u) => u.username === username);
+  }
+
+  getTweetsByAuthor(authorId: string, limit: number): Tweet[] {
+    return this.getTweetsByAuthors([authorId], new Date(0), limit);
   }
 }
 

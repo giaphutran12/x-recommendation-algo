@@ -42,6 +42,7 @@ async function tryLoadOnnx(): Promise<OnnxResources | null> {
 
   if (!fs.existsSync(modelPath) || !fs.existsSync(configPath)) {
     onnxPermanentlyFailed = true;
+    console.error(`[RANK] no trained model at ${modelPath}: scoring with the fallback formula`);
     return null;
   }
 
@@ -142,7 +143,7 @@ async function scoreWithOnnx(
 
 // ─── Heuristic fallback (original implementation) ───
 
-function scoreWithHeuristic(candidates: ScoredCandidate[]): ScoredCandidate[] {
+export function scoreWithHeuristic(candidates: ScoredCandidate[]): ScoredCandidate[] {
   const now = Date.now();
 
   return candidates.map((candidate) => {

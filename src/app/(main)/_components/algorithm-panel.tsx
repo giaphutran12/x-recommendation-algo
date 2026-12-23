@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronUp, RefreshCw, Check } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 
 import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
@@ -11,11 +10,10 @@ import {
   CollapsibleTrigger,
   CollapsibleContent,
 } from '@/components/ui/collapsible'
-import { Spinner } from '@/components/ui/spinner'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import type { AlgorithmWeights, EngagementType } from '@/lib/types/database'
-import { VIEWER_ID } from '@/lib/constants'
+import { DEFAULT_WEIGHTS } from '@/lib/algorithm-weights'
 import { useFeedContext } from '@/lib/contexts/feed-context'
 
 type MainWeightKey =
@@ -40,25 +38,6 @@ const ENGAGEMENT_SLIDERS: { key: EngagementType; label: string; sliderClass: str
   { key: 'not_interested', label: 'Not Interested', sliderClass: '[&_[data-slot=slider-range]]:bg-red-500 [&_[data-slot=slider-thumb]]:border-red-500' },
 ]
 
-const DEFAULT_WEIGHTS: AlgorithmWeights = {
-  user_id: VIEWER_ID,
-  recency_weight: 0.3,
-  popularity_weight: 0.25,
-  network_weight: 0.25,
-  topic_relevance_weight: 0.2,
-  engagement_type_weights: {
-    like: 1.0,
-    reply: 3.0,
-    repost: 2.0,
-    click: 0.5,
-    follow_author: 5.0,
-    not_interested: -3.0,
-  },
-  oon_penalty: 0.7,
-  diversity_decay: 0.5,
-  updated_at: new Date().toISOString(),
-}
-
 function weightsAreDirty(current: AlgorithmWeights, saved: AlgorithmWeights): boolean {
   if (
     current.recency_weight !== saved.recency_weight ||
@@ -82,39 +61,14 @@ function weightsAreDirty(current: AlgorithmWeights, saved: AlgorithmWeights): bo
   return false
 }
 
-function AlgorithmPanel() {
-   const { notifyFeedRefresh } = useFeedContext()
-   const [weights, setWeights] = useState<AlgorithmWeights>(DEFAULT_WEIGHTS)
-   const [savedWeights, setSavedWeights] = useState<AlgorithmWeights>(DEFAULT_WEIGHTS)
-   const [loading, setLoading] = useState(true)
-   const [saving, setSaving] = useState(false)
-   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
-   const [advancedOpen, setAdvancedOpen] = useState(false)
-   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+export default function AlgorithmPanel({ onApplied }: { onApplied?: () => void }) {
+  const { weights: applied, applyWeights } = useFeedContext()
+  const [weights, setWeights] = useState<AlgorithmWeights>(applied)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
 
-   useEffect(() => {
-     const fetchWeights = async () => {
-       try {
-         const res = await fetch(`/api/weights?userId=${VIEWER_ID}`)
-         if (res.ok) {
-           const data = (await res.json()) as { weights: AlgorithmWeights }
-           setWeights(data.weights)
-           setSavedWeights(data.weights)
-         }
-       } catch (err) {
-         console.error('[WEIGHTS] GET failed:', err)
-       } finally {
-         setLoading(false)
-       }
-     }
-     fetchWeights()
-   }, [])
-
-   useEffect(() => {
-     return () => {
-       if (timerRef.current) clearTimeout(timerRef.current)
-     }
-   }, [])
+  useEffect(() => {
+    setWeights(applied)
+  }, [applied])
 
   const handleMainSlider = useCallback(
     (key: MainWeightKey) =>
@@ -140,67 +94,27 @@ function AlgorithmPanel() {
     [],
   )
 
-  const handleSave = async () => {
-    setSaving(true)
-    try {
-      const res = await fetch('/api/weights', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: VIEWER_ID,
-          recency_weight: weights.recency_weight,
-          popularity_weight: weights.popularity_weight,
-          network_weight: weights.network_weight,
-          topic_relevance_weight: weights.topic_relevance_weight,
-          engagement_type_weights: weights.engagement_type_weights,
-          oon_penalty: weights.oon_penalty,
-          diversity_decay: weights.diversity_decay,
-          updated_at: new Date().toISOString(),
-        }),
-      })
-       if (!res.ok) {
-         const body = await res.json().catch(() => null)
-         console.error('[WEIGHTS] PUT failed:', res.status, body?.error)
-         setSaveStatus('error')
-         if (timerRef.current) clearTimeout(timerRef.current)
-         timerRef.current = setTimeout(() => setSaveStatus('idle'), 3000)
-         return
-       }
-       const saved: AlgorithmWeights = { ...weights, updated_at: new Date().toISOString() }
-       setSavedWeights(saved)
-       setWeights(saved)
-       setSaveStatus('saved')
-       notifyFeedRefresh()
-       if (timerRef.current) clearTimeout(timerRef.current)
-       timerRef.current = setTimeout(() => setSaveStatus('idle'), 2000)
-     } catch (err) {
-       console.error('[WEIGHTS] PUT exception:', err)
-       setSaveStatus('error')
-       if (timerRef.current) clearTimeout(timerRef.current)
-       timerRef.current = setTimeout(() => setSaveStatus('idle'), 3000)
-     } finally {
-       setSaving(false)
-     }
+  const handleApply = () => {
+    applyWeights(weights)
+    onApplied?.()
   }
 
   const handleReset = () => {
     setWeights(DEFAULT_WEIGHTS)
   }
 
-  const dirty = weightsAreDirty(weights, savedWeights)
+  const dirty = weightsAreDirty(weights, applied)
+  const custom = weightsAreDirty(weights, DEFAULT_WEIGHTS)
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-card text-foreground">
-      <div className="flex shrink-0 items-center justify-between mx-4 px-8 py-4 border-b border-border">
+      <div className="flex shrink-0 items-center justify-between px-5 xl:mx-4 xl:px-8 py-4 border-b border-border">
         <h2 className="text-base font-semibold text-foreground">
           Algorithm Weights
         </h2>
-        {loading && (
-          <Spinner className={cn('size-3.5 text-muted-foreground')} />
-        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-8 mx-4 px-8 py-6">
+      <div className="flex-1 overflow-y-auto space-y-8 px-5 xl:mx-4 xl:px-8 py-6">
         {MAIN_SLIDERS.map(({ key, label, sliderClass }) => (
           <div key={key} className="space-y-3">
             <div className="flex items-center justify-between">
@@ -332,54 +246,28 @@ function AlgorithmPanel() {
         </Collapsible>
       </div>
 
-      {(dirty || saveStatus === 'saved' || saveStatus === 'error') && (
-        <div className="flex shrink-0 items-center gap-2 mx-4 px-8 py-4 border-t border-border">
-          {saveStatus === 'error' ? (
-            <div className="flex flex-1 items-center gap-1.5 text-xs font-medium text-destructive">
-              Save failed — check console
-            </div>
-          ) : saveStatus === 'saved' ? (
-            <div className="flex flex-1 items-center gap-1.5 text-xs font-medium text-primary">
-              <Check className="size-3.5 shrink-0" />
-              Saved!
-            </div>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReset}
-                disabled={saving}
-                className="gap-1.5 text-xs text-muted-foreground"
-              >
-                <RefreshCw className="size-3 shrink-0" />
-                Reset
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleSave}
-                disabled={saving}
-                className="ml-auto gap-1.5 text-xs font-semibold bg-primary text-primary-foreground border-none"
-              >
-                {saving && <Spinner className="size-3 shrink-0" />}
-                Update Feed
-              </Button>
-            </>
+      {(dirty || custom) && (
+        <div className="flex shrink-0 items-center gap-2 px-5 py-4 border-t border-border xl:mx-4 xl:px-8">
+          {custom && (
+            <Button
+              variant="ghost"
+              onClick={handleReset}
+              className="h-11 gap-1.5 text-sm text-muted-foreground"
+            >
+              <RefreshCw className="size-3.5 shrink-0" />
+              Reset
+            </Button>
+          )}
+          {dirty && (
+            <Button
+              onClick={handleApply}
+              className="ml-auto h-11 px-5 text-sm font-semibold"
+            >
+              Update feed
+            </Button>
           )}
         </div>
       )}
     </div>
   )
-}
-
-export default function AlgorithmPanelPortal() {
-  const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
-
-  useEffect(() => {
-    setPortalEl(document.getElementById('v7-algorithm-panel'))
-  }, [])
-
-  if (!portalEl) return null
-
-  return createPortal(<AlgorithmPanel />, portalEl)
 }

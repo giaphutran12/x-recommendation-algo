@@ -1,53 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { VIEWER_ID } from '@/lib/constants';
 
 interface FollowButtonProps {
-  userId: string;
   initialIsFollowing: boolean;
 }
 
-export default function FollowButton({ userId, initialIsFollowing }: FollowButtonProps) {
+export default function FollowButton({ initialIsFollowing }: FollowButtonProps) {
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
   const [isHovering, setIsHovering] = useState(false);
-  const [isPending, setIsPending] = useState(false);
-
-  const handleClick = async () => {
-    if (isPending) return;
-
-    const wasFollowing = isFollowing;
-    setIsPending(true);
-    setIsFollowing(!wasFollowing);
-
-    try {
-      if (!wasFollowing) {
-        await supabase.from('follows').insert({
-          follower_id: VIEWER_ID,
-          following_id: userId,
-        });
-      } else {
-        await supabase
-          .from('follows')
-          .delete()
-          .eq('follower_id', VIEWER_ID)
-          .eq('following_id', userId);
-      }
-    } catch (err) {
-      console.error('[FOLLOW]', err);
-      setIsFollowing(wasFollowing);
-    } finally {
-      setIsPending(false);
-    }
-  };
 
   return (
     <Button
-      onClick={handleClick}
-      disabled={isPending}
+      onClick={() => setIsFollowing((following) => !following)}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
       variant={isFollowing ? 'outline' : 'default'}

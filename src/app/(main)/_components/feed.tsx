@@ -4,15 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScoredCandidate } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import TweetCard from './tweet-card';
-import { VIEWER_ID } from '@/lib/constants';
 import { useFeedContext } from '@/lib/contexts/feed-context';
-import { Database } from 'lucide-react';
 
 interface FeedMeta {
   totalCandidates: number;
   pipelineMs: number;
-  appliedWeights: Record<string, number>;
-  dataSource?: 'supabase' | 'local';
 }
 
 interface FeedResponse {
@@ -21,12 +17,11 @@ interface FeedResponse {
 }
 
 export default function Feed() {
-  const { feedVersion } = useFeedContext();
+  const { weights, ready } = useFeedContext();
   const [tweets, setTweets] = useState<ScoredCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [dataSource, setDataSource] = useState<string | null>(null);
 
   const seenIdsRef = useRef<Set<string>>(new Set());
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -48,7 +43,7 @@ export default function Feed() {
       const res = await fetch('/api/feed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: VIEWER_ID, limit: 50, seenIds: Array.from(seenIdsRef.current) }),
+        body: JSON.stringify({ limit: 50, seenIds: Array.from(seenIdsRef.current), weights }),
         signal: controller.signal,
       });
 
@@ -58,7 +53,6 @@ export default function Feed() {
       }
 
       const data: FeedResponse = await res.json();
-      if (data.meta?.dataSource) setDataSource(data.meta.dataSource);
       const incoming = data.tweets ?? [];
 
       for (const t of incoming) {
@@ -79,11 +73,11 @@ export default function Feed() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, []);
+  }, [weights]);
 
   useEffect(() => {
-    void fetchFeed(true);
-  }, [fetchFeed, feedVersion]);
+    if (ready) void fetchFeed(true);
+  }, [fetchFeed, ready]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -104,17 +98,10 @@ export default function Feed() {
 
   return (
     <div className="relative bg-background">
-      {dataSource === 'local' && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">
-          <Database className="size-3.5 shrink-0" />
-          <span>Running on local data — Supabase DB was freed up (only 2 free tier slots, shipping too many projects)</span>
-        </div>
-      )}
-
         {loading && (
           <div className="divide-y divide-border">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex gap-3 mx-4 px-8 py-5">
+              <div key={i} className="flex gap-3 px-4 py-5 sm:mx-4 sm:px-8">
               <Skeleton className="h-10 w-10 shrink-0 rounded-full bg-muted" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-3 w-32 rounded bg-muted" />
@@ -137,7 +124,7 @@ export default function Feed() {
        {loadingMore && (
           <div className="divide-y divide-border">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex gap-3 mx-4 px-8 py-5">
+              <div key={i} className="flex gap-3 px-4 py-5 sm:mx-4 sm:px-8">
               <Skeleton className="h-10 w-10 shrink-0 rounded-full bg-muted" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-3 w-32 rounded bg-muted" />

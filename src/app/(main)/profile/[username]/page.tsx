@@ -1,11 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import TweetCard from '../../_components/tweet-card';
 import FollowButton from './follow-button';
 import type { ScoredCandidate } from '@/lib/types/ranking';
-import type { User, Tweet, PersonaType } from '@/lib/types/database';
+import type { PersonaType } from '@/lib/types/database';
+import { getLocalDataStore } from '@/lib/local-data';
 import { VIEWER_ID } from '@/lib/constants';
 
 const PERSONA_COLORS: Record<PersonaType, string> = {
@@ -25,36 +25,13 @@ export default async function ProfilePage({
 }) {
   const { username } = await params;
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
+  const store = getLocalDataStore();
+  const user = store.getUserByUsername(username);
+  if (!user) notFound();
 
-  const { data: userData } = await supabase
-    .from('users')
-    .select('*')
-    .eq('username', username)
-    .single();
+  const isFollowing = store.getFollowedIds(VIEWER_ID).includes(user.id);
 
-  if (!userData) notFound();
-
-  const user = userData as User;
-
-  const { data: tweetsData } = await supabase
-    .from('tweets')
-    .select('*')
-    .eq('author_id', user.id)
-    .order('created_at', { ascending: false });
-
-  const { count: followCount } = await supabase
-    .from('follows')
-    .select('*', { count: 'exact', head: true })
-    .eq('follower_id', VIEWER_ID)
-    .eq('following_id', user.id);
-
-  const isFollowing = (followCount ?? 0) > 0;
-
-  const candidates: ScoredCandidate[] = ((tweetsData ?? []) as Tweet[]).map((tweet) => ({
+  const candidates: ScoredCandidate[] = store.getTweetsByAuthor(user.id, 50).map((tweet) => ({
     tweet,
     author: user,
     score: 0,
@@ -73,7 +50,7 @@ export default async function ProfilePage({
               {user.display_name.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <FollowButton userId={user.id} initialIsFollowing={isFollowing} />
+          <FollowButton initialIsFollowing={isFollowing} />
         </div>
 
         <div className="mt-1">

@@ -2,13 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, SlidersHorizontal } from 'lucide-react';
+import { Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
-  { href: '/v7', label: 'Home', icon: Home },
-  { href: '/v7/explore', label: 'Explore', icon: Compass },
-  { href: '/v7/algorithm', label: 'Algorithm', icon: SlidersHorizontal },
+  { href: '/', label: 'Home', icon: Home },
 ] as const;
 
 export default function Sidebar() {
@@ -18,7 +16,7 @@ export default function Sidebar() {
     <aside className="sticky top-0 h-screen w-20 xl:w-72 flex-shrink-0 hidden md:flex flex-col bg-background border-r border-border">
       <div className="flex flex-col items-start h-full px-3 xl:px-5 py-4">
         <Link
-          href="/v7"
+          href="/"
           aria-label="X home"
           className="mb-6 flex h-[52px] w-[52px] items-center justify-center rounded-full transition-colors hover:bg-primary/10"
         >
@@ -33,10 +31,7 @@ export default function Sidebar() {
 
         <nav className="flex flex-col gap-2 w-full" aria-label="Main navigation">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const isActive =
-              href === '/v7'
-                ? pathname === '/v7' || pathname === '/v7/'
-                : pathname.startsWith(href);
+            const isActive = pathname === href;
             return (
               <Link
                 key={label}
