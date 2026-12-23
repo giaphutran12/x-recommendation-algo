@@ -15,9 +15,14 @@ const nextConfig: NextConfig = {
     tsconfigPath: "./tsconfig.json",
   },
   serverExternalPackages: ["onnxruntime-node"],
-  // Both are opened by path at run time, so the bundler has to be told to ship them.
+  // Opened by path at run time, or loaded by a native module, so the bundler cannot see them.
   outputFileTracingIncludes: {
-    "/api/feed": ["./models/two_tower.onnx", "./models/feature_config.json", "./src/lib/data/*.json"],
+    "/api/feed": [
+      "./models/two_tower.onnx",
+      "./models/feature_config.json",
+      "./src/lib/data/*.json",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*",
+    ],
     "/profile/[username]": ["./src/lib/data/*.json"],
   },
 };
