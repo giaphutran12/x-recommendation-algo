@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EngagementPredictor } from '../scorers/engagement-predictor';
+import { EngagementPredictor, scoreWithHeuristic } from '../scorers/engagement-predictor';
 import { WeightedScorer } from '../scorers/weighted-scorer';
 import { AuthorDiversityScorer } from '../scorers/author-diversity-scorer';
 import { OutOfNetworkScorer } from '../scorers/oon-scorer';
@@ -108,24 +108,22 @@ describe('EngagementPredictor', () => {
     }
   });
 
-  it('gives OON candidates higher follow_author probability than in-network', async () => {
-    const query = makeQuery();
+  it('without the model, gives OON candidates higher follow_author probability than in-network', () => {
     const inNetwork = makeCandidate({}, {}, { in_network: true });
     const outOfNetwork = makeCandidate({}, {}, { in_network: false });
 
-    const [inResult, oonResult] = await EngagementPredictor.score(query, [inNetwork, outOfNetwork]);
+    const [inResult, oonResult] = scoreWithHeuristic([inNetwork, outOfNetwork]);
 
     expect(oonResult.engagement_predictions!.follow_author).toBeGreaterThan(
       inResult.engagement_predictions!.follow_author,
     );
   });
 
-  it('assigns higher like probability to tweets with more followers', async () => {
-    const query = makeQuery();
+  it('without the model, assigns higher like probability to tweets with more followers', () => {
     const lowFollower = makeCandidate({}, { follower_count: 100 });
     const highFollower = makeCandidate({}, { follower_count: 1000000 });
 
-    const [low, high] = await EngagementPredictor.score(query, [lowFollower, highFollower]);
+    const [low, high] = scoreWithHeuristic([lowFollower, highFollower]);
 
     expect(high.engagement_predictions!.like).toBeGreaterThan(low.engagement_predictions!.like);
   });
@@ -152,11 +150,10 @@ describe('EngagementPredictor', () => {
     }
   });
 
-  it('falls back to heuristic when ONNX model is not loaded', async () => {
-    const query = makeQuery();
+  it('without the model, uses fixed click and not_interested chances', () => {
     const candidate = makeCandidate({ like_count: 0, reply_count: 0, repost_count: 0 });
 
-    const [result] = await EngagementPredictor.score(query, [candidate]);
+    const [result] = scoreWithHeuristic([candidate]);
     const preds = result.engagement_predictions!;
 
     expect(preds).not.toBeNull();

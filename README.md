@@ -8,7 +8,6 @@ A TypeScript reimplementation of X/Twitter's recommendation algorithm, inspired 
 |---|---|---|
 | Next.js | 16.1 | Web framework (Turbopack, Server Components) |
 | React | 19.2 | UI library |
-| Supabase | v2 | Postgres database + pgvector for embeddings |
 | PyTorch | latest | Neural network training |
 | ONNX Runtime | 1.20 | Model inference in TypeScript |
 | Tailwind CSS | v4 | CSS-first styling (no config.js) |
@@ -17,6 +16,8 @@ A TypeScript reimplementation of X/Twitter's recommendation algorithm, inspired 
 | Bun | 1.3 | Package manager + test runner |
 
 ## The Big Picture
+
+The live demo has no database. It reads the exported posts, people, follows and engagements in `src/lib/data`, slides the dates so the newest post is minutes old, and keeps each visitor's slider weights in their own browser.
 
 The ranking pipeline takes 50K tweets and 338K engagement records, then produces a ranked feed of 50 tweets tailored to one user.
 
@@ -330,9 +331,7 @@ src/
   app/
     api/
       feed/route.ts          -- Feed endpoint (calls ranking pipeline)
-      weights/route.ts       -- Algorithm weights CRUD
-      seed/route.ts          -- Seed trigger
-    v7/                      -- Main UI (dark theme, algorithm panel)
+    (main)/                  -- Main UI (dark theme, algorithm panel)
   lib/
     ranking/
       sources/               -- InNetworkSource, OutOfNetworkSource
@@ -350,8 +349,9 @@ src/
 training/
   two_tower.py               -- PyTorch Two-Tower model + training loop
   export_onnx.py             -- ONNX export + verification
+  rebuild_onnx.py            -- Rebuilds two_tower.onnx from the trained matrices in two_tower.onnx.data
 models/
-  two_tower.onnx             -- Trained model (3.6KB)
+  two_tower.onnx             -- Trained model, one file (88KB)
   feature_config.json        -- Feature metadata + user/topic mappings
 ```
 

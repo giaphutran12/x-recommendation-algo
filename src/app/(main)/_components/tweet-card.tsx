@@ -99,10 +99,10 @@ export default function TweetCard({ candidate }: { candidate: ScoredCandidate })
 
   return (
     <TooltipProvider>
-      <article className="border-b border-border mx-4 px-8 py-7 transition-colors hover:bg-accent">
+      <article className="border-b border-border px-4 py-7 sm:mx-4 sm:px-8 transition-colors hover:bg-accent">
         <div className="flex gap-4">
           <div className="shrink-0">
-            <Link href={`/v7/profile/${author.username}`} tabIndex={-1} aria-hidden="true">
+            <Link href={`/profile/${author.username}`} tabIndex={-1} aria-hidden="true">
               <Avatar className="size-12">
                 <AvatarImage src={author.avatar_url} alt={author.display_name} />
                 <AvatarFallback className="bg-muted text-base font-semibold text-foreground">
@@ -115,13 +115,13 @@ export default function TweetCard({ candidate }: { candidate: ScoredCandidate })
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <Link
-                href={`/v7/profile/${author.username}`}
+                href={`/profile/${author.username}`}
                 className="text-[15px] font-bold text-foreground hover:underline"
               >
                 {author.display_name}
               </Link>
               <Link
-                href={`/v7/profile/${author.username}`}
+                href={`/profile/${author.username}`}
                 className="text-[15px] text-muted-foreground hover:underline"
               >
                 @{author.username}

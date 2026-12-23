@@ -37,6 +37,7 @@ tweakcn.txt
 # Project-specific
 .sisyphus/evidence/
 models/*.onnx
+!models/two_tower.onnx
 models/*.pt
 models/*.pth
 training/__pycache__

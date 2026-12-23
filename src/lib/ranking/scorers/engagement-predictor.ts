@@ -142,7 +142,7 @@ async function scoreWithOnnx(
 
 // ─── Heuristic fallback (original implementation) ───
 
-function scoreWithHeuristic(candidates: ScoredCandidate[]): ScoredCandidate[] {
+export function scoreWithHeuristic(candidates: ScoredCandidate[]): ScoredCandidate[] {
   const now = Date.now();
 
   return candidates.map((candidate) => {
